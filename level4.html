@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Level 4 – ชิ้นส่วนปริศนา</title>
+    <style>
+        /* Basic reset and styling */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            color: #2d3436;
+            font-size: 2em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        .instructions {
+            background: #f1f2f6;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+            line-height: 1.5;
+            text-align: center;
+        }
+        .game-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f1f2f6;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .stat {
+            text-align: center;
+            font-size: 1.1em;
+            color: #2d3436;
+            padding: 10px;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            flex: 1;
+        }
+        .timer-warning {
+            color: #e17055;
+            animation: pulse 1s infinite;
+            font-weight: bold;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        .btn-primary    { background: #0984e3; color: white; }
+        .btn-success    { background: #00b894; color: white; }
+        .btn-warning    { background: #fdcb6e; color: #2d3436; }
+        .btn-danger     { background: #e17055; color: white; }
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .game-area {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+        .puzzle-pieces, .puzzle-board {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 3px solid #74b9ff;
+            flex: 1;
+            max-width: 450px;
+            min-width: 320px;
+        }
+        .puzzle-pieces h3, .puzzle-board h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2d3436;
+            font-size: 1.4em;
+        }
+        .pieces-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            min-height: 360px;
+        }
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            width: 360px;
+            height: 360px;
+            margin: 0 auto;
+        }
+        .puzzle-piece {
+            width: 100px;
+            height: 100px;
+            cursor: grab;
+            border: 3px solid #ddd;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            background-size: 300px 300px;
+            background-repeat: no-repeat;
+        }
+        .puzzle-piece:hover {
+            transform: scale(1.05);
+            border-color: #0984e3;
+            box-shadow: 0 5px 15px rgba(9,132,227,0.3);
+        }
+        .puzzle-piece.dragging {
+            opacity: 0.6;
+            cursor: grabbing;
+        }
+        .board-cell {
+            width: 118px;
+            height: 118px;
+            border: 3px dashed #bdc3c7;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            background: #ecf0f1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .board-cell.drag-over {
+            border-color: #0984e3;
+            background: #e8f4f8;
+            border-style: solid;
+        }
+        .board-cell.occupied {
+            border-style: solid;
+            border-color: #6c757d;
+            background: white;
+        }
+        .board-cell.correct {
+            border-color: #00b894;
+            border-width: 4px;
+            background: #d1f2eb;
+        }
+        .board-cell.incorrect {
+            border-color: #e17055;
+            border-width: 4px;
+            background: #fab1a0;
+        }
+        .piece-in-cell {
+            width: 100%;
+            height: 100%;
+            background-size: 300px 300px;
+            background-repeat: no-repeat;
+            border-radius: 4px;
+            cursor: move;
+        }
+        .overlay-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #00b894, #00cec9);
+            color: white;
+            padding: 40px 60px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            text-align: center;
+            display: none;
+        }
+        .overlay-message button {
+            margin-top: 20px;
+            padding: 15px 30px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .overlay-message button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .solution-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .solution-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .solution-image {
+            max-width: 80%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .close-solution {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 30px;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ชิ้นส่วนปริศนา – Level 4</h1>
+        </div>
+        <div class="instructions">
+            วิธีเล่น: ลากชิ้นส่วนภาพลงแต่ละช่อง หากวางผิดจะมีกรอบแดงเตือน เมื่อเสร็จแล้วกด&nbsp;<strong>“ตรวจคำตอบ”</strong>
+        </div>
+        <div class="game-stats">
+            <div class="stat">
+                Level: <span id="currentLevel">4</span>
+            </div>
+            <div class="stat">
+                คะแนน: <span id="currentScore">10</span>
+            </div>
+            <div class="stat">
+                ⏰ <span id="timeLeft">05:00</span>
+            </div>
+        </div>
+        <div class="controls">
+            <button class="btn-primary" id="startGameBtn">เริ่มเกม</button>
+            <button class="btn-success" id="checkAnswerBtn" disabled>ตรวจคำตอบ</button>
+            <button class="btn-warning" id="restartBtn">เริ่มใหม่</button>
+            <button class="btn-danger" id="showSolutionBtn">เฉลย</button>
+        </div>
+        <div class="game-area">
+            <div class="puzzle-pieces">
+                <h3>ชิ้นส่วนภาพ</h3>
+                <div class="pieces-container" id="piecesContainer"></div>
+            </div>
+            <div class="puzzle-board">
+                <h3>คำตอบ</h3>
+                <div class="board-grid" id="boardGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success and Game Over Messages -->
+    <div class="overlay-message" id="successMessage">
+        ยินดีด้วย! คุณจัดเรียงภาพได้ถูกต้อง<br>
+        <button onclick="location.reload()">เล่นอีกครั้ง</button>
+    </div>
+    <div class="overlay-message" id="gameOverMessage" style="background: linear-gradient(135deg, #e17055, #d63031);">
+        หมดเวลา! ลองใหม่อีกครั้ง<br>
+        <button onclick="location.reload()">เริ่มใหม่</button>
+    </div>
+
+    <!-- Solution overlay -->
+    <div class="solution-overlay" id="solutionOverlay">
+        <img class="solution-image" id="solutionImage" src="" alt="เฉลยภาพปริศนา">
+        <div class="close-solution" id="closeSolutionBtn">×</div>
+    </div>
+
+    <script>
+    // Jigsaw puzzle logic for Level 4
+
+    class Level4Puzzle {
+        constructor() {
+            this.boardSize = 3;
+            this.totalPieces = this.boardSize * this.boardSize;
+            this.board = Array(this.totalPieces).fill(null);
+            this.currentScore = 10;
+            this.timeLeft = 300; // 5 minutes in seconds
+            this.timer = null;
+            this.gameStarted = false;
+            this.solutionVisible = false;
+
+            // Generate an abstract vector-like puzzle image on the fly
+            // using canvas instead of relying on an external image file.
+            this.image = this.createPuzzleImage();
+
+            // Initialize the game
+            this.generatePuzzlePieces();
+            this.generateBoardGrid();
+            this.setupEventListeners();
+        }
+
+        // Create a simple puzzle image with gradient background and a large number 4
+        createPuzzleImage() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 300;
+            canvas.height = 300;
+            const ctx = canvas.getContext('2d');
+
+            /*
+             * Draw a simple, friendly dog face using basic shapes.
+             * This creates a clear and recognizable image that is easy to solve
+             * as a jigsaw puzzle. All elements are drawn directly on the canvas
+             * so there is no external image dependency.
+             */
+
+            // Background: light cream color
+            ctx.fillStyle = '#fdf6e3';
+            ctx.fillRect(0, 0, 300, 300);
+
+            // Head (face) – large circle
+            ctx.beginPath();
+            ctx.arc(150, 160, 100, 0, Math.PI * 2);
+            ctx.fillStyle = '#d9a066'; // light brown
+            ctx.fill();
+
+            // Ears – two larger circles partly overlapping the head
+            ctx.beginPath();
+            ctx.arc(85, 110, 45, 0, Math.PI * 2);
+            ctx.fillStyle = '#d9a066';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(215, 110, 45, 0, Math.PI * 2);
+            ctx.fillStyle = '#d9a066';
+            ctx.fill();
+
+            // Inner ears – slightly darker
+            ctx.beginPath();
+            ctx.arc(85, 110, 30, 0, Math.PI * 2);
+            ctx.fillStyle = '#c6934b';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(215, 110, 30, 0, Math.PI * 2);
+            ctx.fillStyle = '#c6934b';
+            ctx.fill();
+
+            // Eyes – white circles with black pupils
+            // Left eye
+            ctx.beginPath();
+            ctx.arc(115, 155, 15, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(115, 155, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#000000';
+            ctx.fill();
+            // Right eye
+            ctx.beginPath();
+            ctx.arc(185, 155, 15, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(185, 155, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#000000';
+            ctx.fill();
+
+            // Nose – black triangle
+            ctx.beginPath();
+            ctx.moveTo(150, 190);
+            ctx.lineTo(135, 220);
+            ctx.lineTo(165, 220);
+            ctx.closePath();
+            ctx.fillStyle = '#000000';
+            ctx.fill();
+
+            // Mouth – two arcs
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3;
+            // left side of mouth
+            ctx.beginPath();
+            ctx.moveTo(150, 220);
+            ctx.quadraticCurveTo(140, 235, 125, 225);
+            ctx.stroke();
+            // right side of mouth
+            ctx.beginPath();
+            ctx.moveTo(150, 220);
+            ctx.quadraticCurveTo(160, 235, 175, 225);
+            ctx.stroke();
+
+            // Optional cheeks – small circles for cuteness
+            ctx.beginPath();
+            ctx.arc(110, 190, 8, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 182, 193, 0.6)'; // light pink
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(190, 190, 8, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 182, 193, 0.6)';
+            ctx.fill();
+
+            return canvas.toDataURL();
+        }
+
+        // Generate puzzle pieces, shuffle them, and insert into container
+        generatePuzzlePieces() {
+            const piecesContainer = document.getElementById('piecesContainer');
+            piecesContainer.innerHTML = '';
+
+            const pieceSize = 100;
+            const pieceIndices = Array.from({length: this.totalPieces}, (_, i) => i);
+            this.shuffleArray(pieceIndices);
+
+            for (let i = 0; i < this.totalPieces; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'puzzle-piece';
+                piece.draggable = true;
+                piece.dataset.index = pieceIndices[i];
+
+                // Calculate background position
+                const row = Math.floor(pieceIndices[i] / this.boardSize);
+                const col = pieceIndices[i] % this.boardSize;
+                const bgX = -col * pieceSize;
+                const bgY = -row * pieceSize;
+                piece.style.backgroundImage = 'url(' + this.image + ')';
+                piece.style.backgroundPosition = `${bgX}px ${bgY}px`;
+
+                piece.addEventListener('dragstart', this.handleDragStart.bind(this));
+                piece.addEventListener('dragend', this.handleDragEnd.bind(this));
+
+                piecesContainer.appendChild(piece);
+            }
+        }
+
+        // Generate the board grid with droppable cells
+        generateBoardGrid() {
+            const boardGrid = document.getElementById('boardGrid');
+            boardGrid.innerHTML = '';
+            for (let i = 0; i < this.totalPieces; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'board-cell';
+                cell.dataset.index = i;
+                cell.addEventListener('dragover', this.handleDragOver.bind(this));
+                cell.addEventListener('dragleave', this.handleDragLeave.bind(this));
+                cell.addEventListener('drop', this.handleDrop.bind(this));
+                boardGrid.appendChild(cell);
+            }
+        }
+
+        // Shuffle an array (Fisher–Yates)
+        shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Event handlers for drag and drop
+        handleDragStart(event) {
+            event.dataTransfer.setData('text/plain', event.target.dataset.index);
+            event.target.classList.add('dragging');
+        }
+
+        handleDragEnd(event) {
+            event.target.classList.remove('dragging');
+        }
+
+        handleDragOver(event) {
+            event.preventDefault();
+            const cell = event.currentTarget;
+            if (!cell.classList.contains('occupied')) {
+                cell.classList.add('drag-over');
+            }
+        }
+
+        handleDragLeave(event) {
+            event.currentTarget.classList.remove('drag-over');
+        }
+
+        handleDrop(event) {
+            event.preventDefault();
+            const cell = event.currentTarget;
+            cell.classList.remove('drag-over');
+
+            // Prevent placing a piece if the cell already has one
+            if (cell.classList.contains('occupied')) return;
+
+            // Start the timer automatically on the first move and enable the check button
+            if (!this.gameStarted) {
+                this.gameStarted = true;
+                document.getElementById('checkAnswerBtn').disabled = false;
+                this.startTimer();
+            }
+
+            const pieceIndex = parseInt(event.dataTransfer.getData('text/plain'), 10);
+            const correctIndex = pieceIndex; // Each piece's dataset.index equals its correct slot
+            const cellIndex = parseInt(cell.dataset.index, 10);
+
+            // Get the original piece element
+            const pieceElement = document.querySelector('.puzzle-piece[data-index="' + pieceIndex + '"]');
+            if (!pieceElement) return;
+
+            // Clone the piece and place it into the cell
+            const pieceClone = pieceElement.cloneNode(true);
+            pieceClone.className = 'piece-in-cell';
+            pieceClone.draggable = false;
+            pieceClone.style.backgroundImage = 'url(' + this.image + ')';
+            const row = Math.floor(pieceIndex / this.boardSize);
+            const col = pieceIndex % this.boardSize;
+            pieceClone.style.backgroundPosition = `${-col * 100}px ${-row * 100}px`;
+
+            cell.appendChild(pieceClone);
+            cell.classList.add('occupied');
+            // Remove any previous feedback classes before adding new ones
+            cell.classList.remove('correct', 'incorrect');
+
+            // Record the placement
+            this.board[cellIndex] = correctIndex;
+
+            // Provide immediate feedback: green border if correct, red if incorrect
+            if (cellIndex === correctIndex) {
+                cell.classList.add('correct');
+            } else {
+                cell.classList.add('incorrect');
+            }
+
+            // Remove the original piece from the pieces container
+            pieceElement.parentNode.removeChild(pieceElement);
+        }
+
+        // Timer functions
+        startTimer() {
+            this.updateTimerDisplay();
+            this.timer = setInterval(() => {
+                this.timeLeft--;
+                this.updateTimerDisplay();
+
+                // Decrease score every 30 seconds
+                if (this.timeLeft > 0 && this.timeLeft % 30 === 0) {
+                    this.currentScore = Math.max(0, this.currentScore - 1);
+                    document.getElementById('currentScore').textContent = this.currentScore;
+                }
+
+                // Time's up
+                if (this.timeLeft <= 0) {
+                    clearInterval(this.timer);
+                    this.showGameOver();
+                }
+            }, 1000);
+        }
+
+        updateTimerDisplay() {
+            const minutes = String(Math.floor(this.timeLeft / 60)).padStart(2, '0');
+            const seconds = String(this.timeLeft % 60).padStart(2, '0');
+            const display = minutes + ':' + seconds;
+            document.getElementById('timeLeft').textContent = display;
+            const timerSpan = document.getElementById('timeLeft');
+            if (this.timeLeft <= 60) {
+                timerSpan.parentNode.classList.add('timer-warning');
+            } else {
+                timerSpan.parentNode.classList.remove('timer-warning');
+            }
+        }
+
+        // Check if the puzzle is solved
+        checkAnswer() {
+            let correct = true;
+            for (let i = 0; i < this.totalPieces; i++) {
+                const cell = document.querySelector('.board-cell[data-index="' + i + '"]');
+                if (!cell.classList.contains('occupied') || this.board[i] !== i) {
+                    correct = false;
+                    cell.classList.add('incorrect');
+                } else {
+                    cell.classList.add('correct');
+                }
+            }
+            if (correct) {
+                clearInterval(this.timer);
+                this.showSuccess();
+            }
+        }
+
+        // Show success overlay
+        showSuccess() {
+            document.getElementById('successMessage').style.display = 'block';
+        }
+
+        // Show game over overlay
+        showGameOver() {
+            document.getElementById('gameOverMessage').style.display = 'block';
+        }
+
+        // Show solution overlay
+        showSolution() {
+            const overlay = document.getElementById('solutionOverlay');
+            const img = document.getElementById('solutionImage');
+            img.src = this.image;
+            overlay.classList.add('active');
+            this.solutionVisible = true;
+        }
+
+        hideSolution() {
+            const overlay = document.getElementById('solutionOverlay');
+            overlay.classList.remove('active');
+            this.solutionVisible = false;
+        }
+
+        // Set up buttons and other listeners
+        setupEventListeners() {
+            document.getElementById('startGameBtn').addEventListener('click', () => {
+                if (this.gameStarted) return;
+                this.gameStarted = true;
+                document.getElementById('checkAnswerBtn').disabled = false;
+                this.startTimer();
+            });
+
+            document.getElementById('checkAnswerBtn').addEventListener('click', () => {
+                this.checkAnswer();
+            });
+
+            document.getElementById('restartBtn').addEventListener('click', () => {
+                location.reload();
+            });
+
+            document.getElementById('showSolutionBtn').addEventListener('click', () => {
+                if (!this.solutionVisible) {
+                    this.showSolution();
+                    document.getElementById('showSolutionBtn').textContent = 'ซ่อนเฉลย';
+                } else {
+                    this.hideSolution();
+                    document.getElementById('showSolutionBtn').textContent = 'เฉลย';
+                }
+            });
+
+            document.getElementById('closeSolutionBtn').addEventListener('click', () => {
+                this.hideSolution();
+                document.getElementById('showSolutionBtn').textContent = 'เฉลย';
+            });
+        }
+    }
+
+    // Initialize the puzzle
+    document.addEventListener('DOMContentLoaded', () => {
+        new Level4Puzzle();
+    });
+    </script>
+</body>
+</html>
